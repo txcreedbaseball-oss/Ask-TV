@@ -130,6 +130,8 @@ h1{font-size:32px;font-weight:800;margin:0;line-height:1.05;letter-spacing:-.02e
 .name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .star{flex:none;border:0;background:none;font-size:22px;width:44px;height:44px;color:var(--dim)}
 .star.on{color:#ffd60a}
+.ago{flex:none;font-size:13px;color:var(--sub);white-space:nowrap}
+.rm{flex:none;border:0;background:none;width:44px;height:44px;color:var(--dim);font-size:22px;line-height:1}
 .more{display:block;width:100%;border:1px solid var(--line);background:var(--surf);color:var(--acc);padding:13px;border-radius:12px;margin-top:10px;font-weight:600}
 .btn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--acc);padding:14px 16px;text-align:left}
 .btn+.btn,.field+.field,.src+.src{border-top:1px solid var(--line)}
@@ -177,7 +179,7 @@ h1{font-size:32px;font-weight:800;margin:0;line-height:1.05;letter-spacing:-.02e
 aside{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:5px;border-radius:999px;background:rgba(27,33,43,.8);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.09);box-shadow:0 14px 36px rgba(0,0,0,.5)}
 aside .brand,aside .foot,.nav .wide{display:none}
 .nav{display:flex;gap:2px}
-.nav button{width:clamp(62px,18.5vw,84px);height:56px;border-radius:999px;flex-direction:column;justify-content:center;gap:3px;font-size:10px;font-weight:600;color:var(--sub);border:0}
+.nav button{width:clamp(54px,15.4vw,80px);height:56px;border-radius:999px;flex-direction:column;justify-content:center;gap:3px;font-size:10px;font-weight:600;color:var(--sub);border:0}
 .nav .l{display:none}.nav .s{display:block}
 .nav button[aria-current=true]{background:rgba(255,255,255,.1);color:var(--acc)}
 .nav button[aria-current=true]::after{display:none}
@@ -216,6 +218,7 @@ h1{font-size:40px}}
   <div class="brand"><span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></span><span>Ask<b>TV</b></span></div>
   <div class="nav" id="nav">
     <button data-tab="home" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="l">Home</span><span class="s">Home</span></button>
+    <button data-tab="recents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg><span class="l">Recents</span><span class="s">Recents</span></button>
     <button data-tab="search" class="wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg><span class="l">Search</span></button>
     <button data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="14" rx="2.5"/><path d="m8 2.5 4 3.5 4-3.5"/></svg><span class="l">TV Guide</span><span class="s">Guide</span></button>
     <button data-tab="channels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h11M3 12h11M3 18h11"/><path d="m17 9 4 3-4 3z" fill="currentColor"/></svg><span class="l">TV Channels</span><span class="s">Channels</span></button>
@@ -250,6 +253,12 @@ h1{font-size:40px}}
     </div>
     <div class="note" id="status"></div>
     <div id="rails"></div>
+  </section>
+
+  <section id="v-recents" hidden>
+    <div class="ph"><div class="ttl"><h1>Recents</h1><button class="see" id="clearHist">Clear</button></div></div>
+    <div id="recents"></div>
+    <div class="empty" id="rEmpty"><b>Nothing Watched Yet</b>Channels you watch show up here so you can jump back in.</div>
   </section>
 
   <section id="v-guide" hidden>
@@ -466,6 +475,18 @@ function renderChannels(){
   $("count").textContent=`${f.length} CHANNEL${f.length===1?"":"S"}`;
   $("list").innerHTML=f.slice(0,shown).map((c,i)=>rowHTML(c,i,"f")).join("");
   $("list").hidden=!f.length;$("more").hidden=f.length<=shown}
+function dayLabel(t){const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);
+  if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";
+  return d.toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"})}
+function renderRecents(){
+  const byKey=new Map(channels.map(c=>[key(c),c]));
+  const list=hist.map(h=>({...(byKey.get(key(h))||h),t:h.t}));window._r=list;
+  $("rEmpty").hidden=!!list.length;$("clearHist").hidden=!list.length;
+  let html="",last="";
+  list.forEach((c,i)=>{const g=c.t?dayLabel(c.t):"Earlier";
+    if(g!==last){if(last)html+="</div>";html+=`<div class="sec">${esc(g.toUpperCase())}</div><div class="list">`;last=g}
+    html+=`<div class="row${current&&key(c)===key(current)?" on":""}" tabindex="0" data-src="r" data-i="${i}">${logoHTML(c)}<div class="meta"><div class="name">${esc(c.name)}</div><div class="grp">${subline(c)}</div></div><span class="ago">${c.t?fmt(c.t):""}</span><button class="rm" data-rm="${i}" aria-label="Remove ${esc(c.name)} from Recents">×</button></div>`});
+  $("recents").innerHTML=html+(last?"</div>":"")}
 function renderMovies(){const m=channels.filter(isMovie);$("mgrid").innerHTML=m.slice(0,200).map(c=>cardHTML(c,true)).join("");$("mEmpty").hidden=!!m.length}
 function renderMine(){
   $("mineCount").textContent=favs.length?`${favs.length} CHANNEL${favs.length===1?"":"S"}`:"";
@@ -515,7 +536,7 @@ function updateNowInfo(){
   $("miniSub").textContent=now?now.title:current.group;
   for(const id of["hBar","miniBar"]){$(id).hidden=!now;if(now)$(id).firstChild.style.width=pct(now)+"%"}}
 
-const renderAll=()=>{renderHome();renderChannels();renderMovies();renderMine();renderSources();if(tab==="guide")renderGuide()};
+const renderAll=()=>{renderHome();renderRecents();renderChannels();renderMovies();renderMine();renderSources();if(tab==="guide")renderGuide()};
 
 async function refresh(){
   $("status").hidden=true;
@@ -562,8 +583,8 @@ function feature(c){if(!c)return;setCurrent(c);started=!!sample;samplePaused=!sa
 function start(c,expand){
   if(!c)return;
   setCurrent(c);started=true;samplePaused=false;
-  hist=[{name:c.name,url:c.url,group:c.group,logo:c.logo,id:c.id},...hist.filter(h=>key(h)!==key(c))].slice(0,12);save("ftv.hist",hist);
-  attach(c,true);updateNowInfo();renderHome();renderChannels();renderMine();if(tab==="guide")renderGuide();
+  hist=[{name:c.name,url:c.url,group:c.group,logo:c.logo,id:c.id,t:Date.now()},...hist.filter(h=>key(h)!==key(c))].slice(0,40);save("ftv.hist",hist);
+  attach(c,true);updateNowInfo();renderHome();renderRecents();renderChannels();renderMine();if(tab==="guide")renderGuide();
   if(expand)setExpanded(true)}
 function setExpanded(on){
   if(on&&!current)return;
@@ -610,7 +631,7 @@ new IntersectionObserver(es=>{playerInView=es[0].isIntersecting&&es[0].intersect
 function showTab(t){
   const view=t==="search"?"channels":t;tab=view;
   for(const b of document.querySelectorAll("#nav button"))b.setAttribute("aria-current",b.dataset.tab===t);
-  for(const s of["home","guide","channels","movies","mine","sources"])$("v-"+s).hidden=s!==view;
+  for(const s of["home","recents","guide","channels","movies","mine","sources"])$("v-"+s).hidden=s!==view;
   if(view==="guide"){renderGuide();requestAnimationFrame(()=>jumpNow(false))}
   if(t==="search")requestAnimationFrame(()=>$("q").focus());
   sync()}
@@ -634,7 +655,9 @@ document.addEventListener("click",e=>{
   const chip=t.closest(".chip");if(chip){if(chip.parentElement.id==="gchips"){gcat=chip.dataset.g;gshown=120;renderGuide()}else{cat=chip.dataset.g;shown=150;renderChannels()}return}
   const gi=t.closest("[data-gi]");if(gi&&t.closest("#ggrid")){start(window._g[+gi.dataset.gi],true);return}
   const card=t.closest("[data-play]");if(card){start(findCh(card.dataset.play),true);return}
-  const row=t.closest(".row");if(row){const c=(row.dataset.src==="f"?window._f:favs)[+row.dataset.i];if(t.closest("[data-star]"))toggleFav(c);else start(c,true);return}
+  const rm=t.closest("[data-rm]");if(rm){const c=window._r[+rm.dataset.rm];hist=hist.filter(h=>key(h)!==key(c));save("ftv.hist",hist);renderRecents();renderHome();return}
+  const clr=t.closest("#clearHist");if(clr){if(clr.dataset.armed){hist=[];save("ftv.hist",hist);delete clr.dataset.armed;clr.textContent="Clear";renderRecents();renderHome()}else{clr.dataset.armed=1;clr.textContent="Tap Again to Clear";setTimeout(()=>{delete clr.dataset.armed;clr.textContent="Clear"},3000)}return}
+  const row=t.closest(".row");if(row){const c=(row.dataset.src==="f"?window._f:row.dataset.src==="r"?window._r:favs)[+row.dataset.i];if(t.closest("[data-star]"))toggleFav(c);else start(c,true);return}
   const nb=t.closest("#nav button");if(nb){if(expanded)setExpanded(false);showTab(nb.dataset.tab);scrollTo(0,0)}});
 
 // Escape closes full screen; Space pauses (keyboards on iPad/PC).

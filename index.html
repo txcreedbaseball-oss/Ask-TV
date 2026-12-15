@@ -233,7 +233,43 @@ aside.open{transform:none}
 .tabbar button[aria-current=true]{background:rgba(255,255,255,.1);color:var(--acc)}
 .menu-btn{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:0;background:var(--surf);color:var(--ink)}
 .hero .screen{aspect-ratio:16/9}
+.hero h2{font-size:clamp(26px,7.6vw,34px)}
+.hbtns .b-acc{flex:1 1 140px}
 .hero .live{top:10px}}
+.unmute{position:absolute;top:10px;right:10px;z-index:4;border:0;border-radius:999px;padding:9px 14px;min-height:40px;background:rgba(0,0,0,.55);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* ---------- iPhone sideways: slim icon rail, video fills the screen ---------- */
+@media(max-width:999px) and (orientation:landscape) and (max-height:540px){
+:root{--rail:calc(72px + env(safe-area-inset-left,0px))}
+aside{transform:none;width:var(--rail);padding:calc(10px + env(safe-area-inset-top,0px)) 8px calc(10px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));box-shadow:none;align-items:center}
+aside .brand>span:last-child,aside .foot>div,.nav .l{display:none}
+.brand{padding:0 0 10px;justify-content:center}
+.nav{gap:2px;width:100%}
+.nav button{justify-content:center;padding:0;min-height:39px;width:100%}
+aside .brand,aside .foot{display:none}
+aside{justify-content:center}
+.nav button[aria-current=true]::after{display:none}
+.foot{padding:6px 0 0;justify-content:center}
+.ava{width:30px;height:30px}
+.tabbar,.menu-btn,.scrim{display:none!important}
+main{margin-left:var(--rail);--pad:20px;padding-right:max(20px,env(safe-area-inset-right,0px));padding-bottom:30px}
+.hero{height:100svh;margin-right:calc(-1*max(20px,env(safe-area-inset-right,0px)))}
+.hero .screen{position:absolute;inset:0;aspect-ratio:auto}
+.shade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(14,18,24,.7) 0%,transparent 24%),linear-gradient(90deg,var(--bg) 0%,rgba(14,18,24,.85) 28%,rgba(14,18,24,.3) 58%,transparent 78%),linear-gradient(0deg,var(--bg) 0%,transparent 38%)}
+.htop{position:absolute;top:0;left:0;right:0;z-index:3;background:none;padding:calc(10px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 0 var(--pad)}
+.htop .wm{font-size:18px}.clock{font-size:15px}
+.copy{position:absolute;left:var(--pad);bottom:18px;z-index:3;background:none;padding:0;max-width:62%}
+.hero h2{font-size:clamp(26px,4.4vw,38px)}
+.hmeta{font-size:14px}
+.hbtns{margin-top:10px}
+.b-acc,.b-dark{min-height:42px;padding:9px 18px;font-size:15px}
+.hero .live{top:auto;bottom:16px;right:16px;left:auto}
+.unmute{top:calc(50px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}
+.card{width:clamp(200px,30vw,260px)}
+.mini{left:calc(50% + var(--rail)/2);bottom:12px;width:min(520px,calc(100% - var(--rail) - 40px))}
+.gwrap{height:calc(100svh - 150px)}
+.ph{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.mvgrid{max-width:calc((100svh - 110px) * 16 / 9)}
+.sheet{max-height:92svh}}
 /* ---------- iPad, laptop, TV browser: sidebar layout ---------- */
 @media(min-width:900px){
 :root{--pad:40px;--ch:170px;--ppm:6px;--row:72px}
@@ -250,6 +286,7 @@ main>section:not(#v-home):not(#v-guide):not(#v-movies){max-width:780px}
 .hero h2{font-size:clamp(44px,5.2vw,72px);margin:10px 0 8px}
 .hmeta{font-size:17px}
 .bigplay{left:auto;right:12%}
+.unmute{top:auto;bottom:62px;right:24px}
 .card{width:clamp(220px,20vw,300px)}
 .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:24px 18px}
 .mini{left:calc(50% + var(--sideW)/2);bottom:20px;width:min(600px,calc(100% - var(--sideW) - 60px))}
@@ -290,6 +327,7 @@ h1{font-size:40px}}
         <div class="poster" id="poster" hidden></div>
         <span class="live" id="liveTag">LIVE</span>
         <div class="spin"></div>
+        <button class="unmute" id="unmute" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m16.5 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Tap for Sound</button>
         <button class="bigplay" data-pp aria-label="Play"></button>
       </div>
       <div class="shade"></div>
@@ -421,6 +459,7 @@ const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}c
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let sources=load("ftv.sources",DEFAULTS),guides=load("ftv.guides",[]),autoGuides=[],favs=load("ftv.favs",[]),hist=load("ftv.hist",[]);
 let channels=[],cat="All",gcat="All",gmode="list",shown=150,gshown=120,epg=new Map(),epgSample=false;
+let userPicked=false,featQ=[],featTimer=0;
 let current=null,sample=false,expanded=false,samplePaused=false,started=false,hls=null,loadToken=0,playerInView=true,airOK=false,tab="home";
 
 // ---------- Playlist ----------
@@ -599,7 +638,7 @@ function updateNowInfo(){
   $("footStat").textContent=channels.length?`${channels.length} channels${epg.size?` · ${epg.size} in guide`:""}`:"Loading…";
   if(!current)return;
   const {now,next}=nowNext(current);
-  $("hKick").textContent=started?"Now Playing":"Featured";
+  $("hKick").textContent=userPicked?"Now Playing":"Featured · Live";
   $("hGroup").textContent=current.group;
   $("hTitle").textContent=now?now.title:current.name;
   $("hMeta").textContent=now?`${minsLeft(now)} min left · ${current.name}${next?` · Next: ${next.title} at ${fmt(next.start)}`:""}`:`${isVOD(current)?"Movie":"Live"} · ${current.name}${current.url?"":" · sample channel"}`;
@@ -620,7 +659,7 @@ async function refresh(){
   $("status").textContent=sample?"Couldn't reach the channel lists, so these are sample channels. Check your connection, then tap Reload in Sources.":fails?`${fails} playlist${fails>1?"s":""} couldn't load.`:"";
   $("status").hidden=!$("status").textContent;
   if(!current){const byKey=new Map(channels.map(c=>[key(c),c]));const last=hist.map(h=>byKey.get(key(h))).find(Boolean);
-    feature(last||(sample?channels.find(isSport):channels.find(c=>/news/i.test(c.group)))||channels[0])}
+    featQ=[...new Set([last,...(sample?[channels.find(isSport)]:featuredList()),channels[0]].filter(Boolean))];feature(featQ.shift())}
   renderAll();loadGuide()}
 
 // ---------- Player ----------
@@ -640,7 +679,7 @@ async function attach(c,play){
   if(isHls&&!vid.canPlayType("application/vnd.apple.mpegurl")){
     try{await loadHls()}catch{}
     if(token!==loadToken)return;
-    if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)showMsg("This channel isn't streaming right now. Try another one.")});hls.loadSource(c.url);hls.attachMedia(vid)}
+    if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&token===loadToken)failStream()});hls.loadSource(c.url);hls.attachMedia(vid)}
     else vid.src=c.url}
   else vid.src=c.url;
   vid.play().catch(()=>{});sync()}
@@ -650,15 +689,28 @@ function setCurrent(c){
   if("mediaSession" in navigator&&window.MediaMetadata){try{navigator.mediaSession.metadata=new MediaMetadata({title:nowNext(c).now?.title||c.name,artist:c.name,album:"Ask TV"})}catch{}}
   setStar();updateNowInfo()}
 // Show a channel in the hero without playing it yet.
-function feature(c){if(!c)return;setCurrent(c);started=!!sample;samplePaused=!sample;attach(c,false);updateNowInfo()}
+// Feature a channel in the hero: plays muted right away (iPhone allows muted autoplay), tap for sound.
+function feature(c){
+  if(!c)return;clearTimeout(featTimer);
+  setCurrent(c);userPicked=false;started=true;samplePaused=false;
+  vid.muted=true;vid.defaultMuted=true;attach(c,true);updateNowInfo();
+  if(c.url)featTimer=setTimeout(()=>{if(!userPicked&&current===c&&(vid.readyState<2||vid.paused))failStream()},12000)}
+function failStream(){
+  if(!userPicked&&featQ.length){feature(featQ.shift());return}
+  showMsg("This channel isn't streaming right now. Try another one.")}
+const FEAT=["abc news live","cbs news","nbc news now","livenow","bloomberg","reuters","scripps news","newsnation","weather","nasa"];
+function featuredList(){const out=[];for(const f of FEAT){const c=channels.find(c=>c.name.toLowerCase().includes(f));if(c&&!out.includes(c))out.push(c)}
+  for(const c of channels)if(out.length<12&&/news/i.test(c.group)&&!out.includes(c))out.push(c);return out}
+function unmute(){vid.muted=false;vid.defaultMuted=false;userPicked=true;clearTimeout(featTimer);if(vid.paused)vid.play().catch(()=>{});updateNowInfo();sync()}
 function start(c,expand){
   if(!c)return;
-  setCurrent(c);started=true;samplePaused=false;
+  clearTimeout(featTimer);setCurrent(c);started=true;samplePaused=false;userPicked=true;vid.muted=false;vid.defaultMuted=false;
   hist=[{name:c.name,url:c.url,group:c.group,logo:c.logo,id:c.id,t:Date.now()},...hist.filter(h=>key(h)!==key(c))].slice(0,40);save("ftv.hist",hist);
   attach(c,true);updateNowInfo();renderHome();renderRecents();renderChannels();renderMine();if(tab==="guide")renderGuide();
   if(expand)setExpanded(true)}
 function setExpanded(on){
   if(on&&!current)return;
+  if(on&&!userPicked&&current.url)unmute();
   if(on&&tab!=="home")showTab("home");
   expanded=on;player.classList.toggle("expanded",on);
   document.documentElement.classList.toggle("locked",on);
@@ -670,7 +722,8 @@ function togglePlay(){
   if(!current)return;
   if(!current.url){samplePaused=!samplePaused;started=true;updateNowInfo()}
   else if(!started||(!vid.currentSrc&&!hls)){start(current,false);return}
-  else if(vid.paused||vid.ended)vid.play().catch(()=>{});
+  else if(vid.muted&&!vid.paused){unmute();return}
+  else if(vid.paused||vid.ended){if(!userPicked)unmute();else vid.play().catch(()=>{})}
   else vid.pause();
   sync()}
 function sync(){
@@ -682,6 +735,7 @@ function sync(){
   const air=airOK||sample;
   for(const b of document.querySelectorAll("[data-air]")){b.hidden=!air;b.innerHTML=ICON.air}
   $("fs").hidden=!current||!current.url;
+  $("unmute").hidden=!(current&&current.url&&vid.muted&&!vid.paused&&!expanded);
   $("mini").hidden=!current||!started||expanded||tab==="multiview"||(tab==="home"&&playerInView);
   if("mediaSession" in navigator)try{navigator.mediaSession.playbackState=current&&started?(p?"playing":"paused"):"none"}catch{}}
 function setStar(){if(current)$("hStar").textContent=isFav(current)?"★ In My List":"+ My List"}
@@ -693,7 +747,7 @@ vid.addEventListener("waiting",()=>screen.classList.add("buffering"));
 vid.addEventListener("playing",()=>screen.classList.remove("buffering"));
 vid.addEventListener("canplay",()=>screen.classList.remove("buffering"));
 vid.addEventListener("loadedmetadata",()=>{$("liveTag").hidden=isFinite(vid.duration)&&vid.duration>0});
-vid.addEventListener("error",()=>{if(current&&current.url&&started&&!hls)showMsg("This channel isn't streaming right now. Try another one.")});
+vid.addEventListener("error",()=>{if(current&&current.url&&started&&!hls&&vid.getAttribute("src"))failStream()});
 if(window.WebKitPlaybackTargetAvailabilityEvent)vid.addEventListener("webkitplaybacktargetavailabilitychanged",e=>{airOK=e.availability==="available";sync()});
 if("mediaSession" in navigator){try{navigator.mediaSession.setActionHandler("play",()=>{if(!isPlaying())togglePlay()});navigator.mediaSession.setActionHandler("pause",()=>{if(isPlaying())togglePlay()})}catch{}}
 new IntersectionObserver(es=>{playerInView=es[0].isIntersecting&&es[0].intersectionRatio>.2;sync()},{threshold:[0,.2,.5]}).observe(player);
@@ -812,6 +866,8 @@ document.addEventListener("click",e=>{
   if(t.closest("#collapse")){setExpanded(false);return}
   if(t.closest("#fs")){nativeFull();return}
   if(t.closest("#hStar")){if(current)toggleFav(current);return}
+  if(t.closest("#unmute")){unmute();return}
+  if(t.closest("#screen")&&current&&current.url&&vid.muted&&!vid.paused&&!expanded){unmute();return}
   if(t.closest("#screen")){if(!expanded){if(!started&&current.url)start(current,true);else setExpanded(true)}else if(!current.url)togglePlay();return}
   if(t.closest("#jump")){jumpNow(true);return}
   if(t.closest("#gmore")){gshown+=120;renderGuide();return}
@@ -852,6 +908,10 @@ $("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjec
 $("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;const add=parse(await f.text()).filter(c=>!isFav(c));favs=[...favs,...add];save("ftv.favs",favs);renderMine();renderChannels();renderHome();$("mineNote").textContent=`Added ${add.length} channel${add.length===1?"":"s"} from ${f.name}.`;e.target.value=""};
 setInterval(()=>{updateNowInfo();if(tab==="guide"&&window._gx){const n=$("nowline");if(n)n.style.left=`calc(var(--ch) + ${window._gx.X(Date.now())}px)`}},30000);
 sync();updateNowInfo();refresh();
+// Load the newest version if GitHub has one this copy doesn't.
+const BUILD="2026-12-14-2320";
+(async()=>{try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const BUILD="([^"]+)"/);
+  if(m&&m[1]!==BUILD&&sessionStorage.getItem("ftv.upd")!==m[1]){sessionStorage.setItem("ftv.upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch{}})();
 }
 </script>
 </body>
